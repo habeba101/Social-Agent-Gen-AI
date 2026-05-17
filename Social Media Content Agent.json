@@ -1,0 +1,154 @@
+{
+  "name": "Social Media Content Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "social-post",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "0a612df7-057e-4990-bcfc-76a6d0f12799",
+      "name": "Webhook",
+      "webhookId": "cb05ccaf-3e4b-4bbb-8932-cc47be03e3d2",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a social media content expert.\n\nTopic: {{ $json.body.topic }}\nTone: {{ $json.body.tone }}\n\nGenerate two social media posts based on the topic and tone above.\n\nReturn ONLY a valid JSON object with no explanation, no markdown, no code blocks. Just raw JSON like this:\n{\n  \"linkedin\": \"your linkedin post here\",\n  \"instagram\": \"your instagram post here\"\n}\n\nLinkedIn post: professional, up to 3000 chars, can use line breaks and emojis.\nInstagram post: engaging, up to 2200 chars, include relevant hashtags at the end.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        208,
+        0
+      ],
+      "id": "15f47ec1-9cb9-47d5-b05b-415af507f5fd",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        80,
+        208
+      ],
+      "id": "a7339f4e-e685-4f07-8123-2da628ddb7d7",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "kSoaZFTzlDnFMl7Q",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.output ?? \n            $input.first().json.text ?? \n            $input.first().json.message?.content ??\n            $input.first().json.choices?.[0]?.message?.content ?? \"\";\n\nconst cleaned = raw.replace(/```json|```/g, \"\").trim();\n\nconst parsed = JSON.parse(cleaned);\n\nreturn [{ json: parsed }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        0
+      ],
+      "id": "c08ba220-6ec9-4d3d-b51e-12399810d46a",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        528,
+        320
+      ],
+      "id": "588c4bbf-d060-4370-8ec6-d6f2b1f06f9d",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "c33628bc-d588-4249-b73c-5b285825e340",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "dac36570e732125bfef79edce59d7f02220faca00f4d6278e1f3c308d02b1f17"
+  },
+  "id": "g1VIfrKqnwFhz5jS",
+  "tags": []
+}
